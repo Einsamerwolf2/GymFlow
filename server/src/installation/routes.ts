@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { Role } from '@prisma/client';
 import { Router } from 'express';
 import type { Request, Response } from 'express';
@@ -14,6 +16,11 @@ import {
   isValidInstallationId,
   normalizeActivationCode,
 } from './domain.js';
+import {
+  loadPublicKeys,
+  looksLikeSignedCode,
+  verifySignedActivationCode,
+} from './signed-code.js';
 
 export const installationsRouter = Router();
 
@@ -22,6 +29,17 @@ const activationLimiter = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  message: { error: 'Too many activation attempts. Try again later.' },
+});
+
+const installationActivationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) =>
+    `installation:${req.get('x-gymflow-installation-id') ?? 'unknown'}`,
+  validate: { keyGeneratorIpFallback: false },
   message: { error: 'Too many activation attempts. Try again later.' },
 });
 
@@ -129,11 +147,146 @@ installationsRouter.get('/status', async (req, res) => {
   });
 });
 
-installationsRouter.post('/activate', activationLimiter, async (req, res) => {
+// Public keys come from ACTIVATION_PUBLIC_KEYS or from activation-public-keys.txt
+// next to the .env file (comma or newline separated, base64 SPKI DER).
+function configuredPublicKeys(): string | undefined {
+  if (process.env.ACTIVATION_PUBLIC_KEYS) {
+    return process.env.ACTIVATION_PUBLIC_KEYS;
+  }
+  const envPath = process.env.GYMFLOW_ENV_PATH?.trim();
+  if (!envPath) {
+    return undefined;
+  }
+  try {
+    return readFileSync(join(dirname(envPath), 'activation-public-keys.txt'), 'utf8')
+      .split(/[\r\n,]+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join(',');
+  } catch {
+    return undefined;
+  }
+}
+
+function safePublicKeys() {
+  try {
+    return loadPublicKeys(configuredPublicKeys());
+  } catch {
+    return [];
+  }
+}
+
+async function activateWithSignedCode(
+  res: Response,
+  signedCode: string,
+  credentials: { installationId: string; token: string },
+): Promise<void> {
+  const payload = verifySignedActivationCode(
+    signedCode,
+    safePublicKeys(),
+  );
+  if (
+    !payload ||
+    payload.iid !== credentials.installationId.toLowerCase()
+  ) {
+    invalidActivation(res);
+    return;
+  }
+
+  // The signature proves the code was issued by GymFlow, so the server
+  // performs the privileged writes itself for this single installation.
+  const codeHash = hashActivationCode(signedCode.trim());
+  updateRlsScope({
+    role: Role.SUPER_ADMIN,
+    installationId: credentials.installationId,
+    activationCodeHash: codeHash,
+  });
+  const tokenHash = hashInstallationToken(credentials.token);
+  const existing = await prisma.clientInstallation.findUnique({
+    where: { installationId: credentials.installationId },
+    select: { tokenHash: true, revokedAt: true },
+  });
+  if (existing) {
+    if (
+      existing.revokedAt === null &&
+      isMatchingInstallationToken(credentials.token, existing.tokenHash)
+    ) {
+      res.json({ active: true });
+    } else {
+      invalidActivation(res);
+    }
+    return;
+  }
+
+  const [gym, creator, usedCode] = await Promise.all([
+    prisma.gym.findUnique({ where: { slug: payload.gym }, select: { id: true } }),
+    prisma.account.findFirst({
+      where: { role: Role.SUPER_ADMIN },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    }),
+    prisma.installationActivationCode.findUnique({
+      where: { codeHash },
+      select: { id: true },
+    }),
+  ]);
+  if (!gym || !creator || usedCode) {
+    invalidActivation(res);
+    return;
+  }
+
+  const now = new Date();
+  try {
+    await prisma.$transaction(async (transaction) => {
+      const created = await transaction.installationActivationCode.create({
+        data: {
+          gymId: gym.id,
+          createdByAccountId: creator.id,
+          installationId: credentials.installationId,
+          codeHash,
+          expiresAt: new Date(payload.exp * 1000),
+          usedAt: now,
+        },
+        select: { id: true },
+      });
+      await transaction.clientInstallation.create({
+        data: {
+          installationId: credentials.installationId,
+          gymId: gym.id,
+          activationCodeId: created.id,
+          tokenHash,
+        },
+      });
+      await transaction.auditLog.create({
+        data: {
+          gymId: gym.id,
+          actorAccountId: creator.id,
+          action: 'INSTALLATION_ACTIVATED_SIGNED_CODE',
+          entityType: 'InstallationActivationCode',
+          entityId: created.id,
+          metadata: { jti: payload.jti, installationId: credentials.installationId },
+        },
+      });
+    });
+  } catch {
+    invalidActivation(res);
+    return;
+  }
+  res.json({ active: true });
+}
+
+installationsRouter.post(
+  '/activate',
+  activationLimiter,
+  installationActivationLimiter,
+  async (req, res) => {
   const credentials = installationCredentials(req);
-  const code = isRecord(req.body)
-    ? normalizeActivationCode(req.body.code)
-    : null;
+  const rawCode = isRecord(req.body) ? req.body.code : undefined;
+  if (credentials && looksLikeSignedCode(rawCode)) {
+    await activateWithSignedCode(res, rawCode, credentials);
+    return;
+  }
+  const code = normalizeActivationCode(rawCode);
   if (!credentials || !code) {
     invalidActivation(res);
     return;
@@ -211,4 +364,5 @@ installationsRouter.post('/activate', activationLimiter, async (req, res) => {
     return;
   }
   res.json({ active: true });
-});
+  },
+);

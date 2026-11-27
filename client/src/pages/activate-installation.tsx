@@ -15,6 +15,15 @@ import {
 } from '@/features/reception/api';
 
 function formatActivationCode(value: string): string {
+  const trimmed = value.replace(/\s+/g, '');
+  const signedPrefix = 'GF1.';
+  if (
+    trimmed.length >= signedPrefix.length
+      ? trimmed.startsWith(signedPrefix)
+      : signedPrefix.startsWith(trimmed)
+  ) {
+    return trimmed.slice(0, 600);
+  }
   const characters = value
     .toUpperCase()
     .replace(/[^A-HJ-NP-Z2-9]/g, '')
@@ -176,12 +185,12 @@ export default function ActivateInstallation({
                 autoCapitalize="characters"
                 autoComplete="off"
                 id="activation-code"
-                maxLength={14}
+                maxLength={600}
                 onChange={(event) =>
                   setCode(formatActivationCode(event.target.value))
                 }
-                pattern="[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}"
-                placeholder="ABCD-EFGH-JKLM"
+                pattern="GF1\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+|[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}"
+                placeholder="ABCD-EFGH-JKLM ou GF1.…"
                 required
                 value={code}
               />

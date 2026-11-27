@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><title>GymFlow - Instalar o certificado de assinatura nos PCs</title>
+<style>
+@page{size:A4;margin:16mm 14mm}
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;color:#1f2937;font-size:11pt;line-height:1.45}
+h1{font-size:22pt;margin:0 0 4px;color:#0f172a}
+h2{font-size:15pt;margin:16px 0 6px;color:#0f172a;border-bottom:3px solid #f97316;padding-bottom:3px}
+h3{font-size:12pt;margin:12px 0 4px;color:#9a3412}
+.page{page-break-after:always}
+ol,ul{margin:4px 0 8px 20px;padding:0}
+li{margin:3px 0}
+code,.mono{font-family:Consolas,monospace;background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:10pt}
+pre{font-family:Consolas,monospace;background:#0f172a;color:#e5e7eb;padding:8px 10px;border-radius:6px;font-size:9.5pt;white-space:pre-wrap}
+.note{background:#fff7ed;border-left:4px solid #f97316;padding:8px 10px;margin:8px 0;border-radius:4px}
+.warn{background:#fef2f2;border-left:4px solid #dc2626;padding:8px 10px;margin:8px 0;border-radius:4px}
+.ok{background:#f0fdf4;border-left:4px solid #16a34a;padding:8px 10px;margin:8px 0;border-radius:4px}
+table{border-collapse:collapse;width:100%;margin:6px 0;font-size:10pt}
+th,td{border:1px solid #d1d5db;padding:4px 7px;text-align:left;vertical-align:top}
+th{background:#f3f4f6}
+.win{border:1px solid #9ca3af;border-radius:8px;overflow:hidden;margin:8px 0 4px;box-shadow:0 2px 6px #0002;background:#fff}
+.bar{background:#1f2937;color:#fff;padding:4px 10px;font-size:9pt}
+.body{padding:10px;font-size:9.5pt}
+.cap{font-size:9pt;color:#6b7280;text-align:center;margin-bottom:8px;font-style:italic}
+.btn{display:inline-block;background:#f97316;color:#fff;border-radius:5px;padding:4px 12px;font-weight:600}
+.btn.g{background:#e5e7eb;color:#111}
+.red{outline:3px solid #dc2626;outline-offset:2px;padding:1px 4px}
+.opt{margin:4px 0}
+</style></head><body>
+
+<div class="page">
+<h1>Instalar o certificado de assinatura do GymFlow</h1>
+<p>Manual para os PCs do ginásio (Recepção e Gestão) &middot; GymFlow 0.1.0-beta.3</p>
+
+<div class="warn"><b>Só para PCs controlados por si.</b> O certificado guardado na YubiKey é <b>autoassinado</b> (Emitido para e Emitido por são iguais). Instalá-lo como confiável faz o Windows aceitar tudo o que for assinado com ele, por isso <u>não o instale em PCs de clientes ou de terceiros</u>. Para distribuição pública é preciso um certificado Code Signing (OV/EV) de uma CA reconhecida pela Microsoft (DigiCert, Sectigo, GlobalSign, SSL.com).</div>
+
+<h2>1. O que precisa</h2>
+<ul><li>Acesso de <b>Administrador</b> em cada PC.</li>
+<li>O ficheiro <code>GymFlow-Signing.cer</code> (só a parte pública). <b>Nunca</b> copie a chave privada: ela fica na YubiKey.</li>
+<li>Os instaladores assinados (<code>GymFlow Reception Setup ...exe</code>, <code>GymFlow Management Setup ...exe</code>).</li></ul>
+
+<h2>2. Exportar o ficheiro .cer (no PC com a YubiKey, uma vez)</h2>
+<ol><li>Abra o certificado (YubiKey Manager &rarr; Certificates, ou <code>certmgr.msc</code> &rarr; Pessoal).</li>
+<li>Separador <b>Details</b> &rarr; <b>Copy to File...</b> &rarr; <b>Next</b>.</li>
+<li>Escolha <b>No, do not export the private key</b> &rarr; formato <b>DER encoded binary X.509 (.CER)</b>.</li>
+<li>Grave como <code>GymFlow-Signing.cer</code> e copie-o por pen drive para os outros PCs.</li></ol>
+<p>Em PowerShell (substitua o thumbprint):</p>
+<pre>Export-Certificate -Cert Cert:\CurrentUser\My\&lt;THUMBPRINT&gt; -FilePath C:\GymFlow-Signing.cer</pre>
+<div class="note">Confirme a impressão digital (SHA-1) do certificado nos dois PCs antes de o instalar: <code>certutil -hashfile GymFlow-Signing.cer SHA1</code>.</div>
+
+<h2>3. Instalar em cada PC (método gráfico)</h2>
+<p>Faça <b>duas vezes</b>: uma para <i>Trusted Root Certification Authorities</i> e outra para <i>Trusted Publishers</i>.</p>
+<div class="win"><div class="bar">Certificate Import Wizard</div><div class="body">
+<div class="opt">&#9675; Current User &nbsp;&nbsp; <span class="red">&#9679; Local Machine</span></div>
+<div class="opt">&#9675; Automatically select the certificate store</div>
+<div class="opt"><span class="red">&#9679; Place all certificates in the following store</span></div>
+<div class="opt">Certificate store: <b>Trusted Root Certification Authorities</b> &nbsp; <span class="btn g">Browse...</span></div>
+<div style="margin-top:6px"><span class="btn g">Back</span> <span class="btn">Next</span></div></div></div>
+<div class="cap">Figura 1 – Assistente de importação (ilustração esquemática).</div>
+<ol><li>Clique com o botão direito em <code>GymFlow-Signing.cer</code> &rarr; <b>Install Certificate</b>.</li>
+<li>Escolha <b>Local Machine</b> &rarr; <b>Next</b> &rarr; aceite o pedido de administrador (UAC).</li>
+<li>Marque <b>Place all certificates in the following store</b> &rarr; <b>Browse...</b> &rarr; <b>Trusted Root Certification Authorities</b> &rarr; <b>OK</b> &rarr; <b>Next</b> &rarr; <b>Finish</b>.</li>
+<li>Repita os passos 1 a 3 escolhendo <b>Trusted Publishers</b> no passo da loja.</li>
+<li>Aceite o aviso de segurança do Windows (confirme que o thumbprint é o esperado).</li></ol>
+
+<h2>4. Instalar por PowerShell (mais rápido, como Administrador)</h2>
+<pre>Import-Certificate -FilePath .\GymFlow-Signing.cer -CertStoreLocation Cert:\LocalMachine\Root
+Import-Certificate -FilePath .\GymFlow-Signing.cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher</pre>
+
+<h2>5. Verificar</h2>
+<pre>Get-AuthenticodeSignature ".\GymFlow Reception Setup 0.1.0-beta.3.exe" | Format-List Status,StatusMessage,SignerCertificate
+signtool verify /pa /v ".\GymFlow Reception Setup 0.1.0-beta.3.exe"</pre>
+<p>Deve aparecer <b>Status: Valid</b>. Se aparecer <i>UnknownError / not trusted</i>, o certificado não está na loja Root deste PC.</p>
+<ul><li>Ao executar o instalador, o UAC deve mostrar o <b>Publicador verificado</b> em vez de "Editor desconhecido".</li>
+<li>Ficheiros copiados por pen drive não têm marca da internet; ficheiros descarregados podem ainda mostrar SmartScreen mesmo com certificado confiável — nesse caso use pen drive/rede interna.</li></ul>
+
+<h2>6. Remover o certificado</h2>
+<pre>Get-ChildItem Cert:\LocalMachine\Root, Cert:\LocalMachine\TrustedPublisher | Where Thumbprint -eq "&lt;THUMBPRINT&gt;" | Remove-Item</pre>
+
+<h2>7. Resolução de problemas</h2>
+<table><tr><th>Sintoma</th><th>Solução</th></tr>
+<tr><td>Continua "Editor desconhecido"</td><td>O instalador não está assinado ou foi alterado após a assinatura. Volte a assinar com carimbo de data (<code>/tr</code> e <code>/td SHA256</code>).</td></tr>
+<tr><td>Instalou em "Current User"</td><td>Repita em <b>Local Machine</b> (o instalador corre elevado).</td></tr>
+<tr><td>Falta Trusted Publishers</td><td>Execute o passo 4 para essa loja.</td></tr>
+<tr><td>Certificado expira</td><td>Gere e distribua um novo e repita este manual; remova o antigo.</td></tr></table>
+</div>
+</body></html>

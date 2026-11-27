@@ -44,7 +44,7 @@ export function LoginForm({
   } = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      method: receptionistPinAvailable ? 'pin' : 'password',
+      method: 'password',
       identifier: '',
     },
   });

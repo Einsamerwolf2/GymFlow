@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><title>GymFlow - Walkthrough pós-instalação</title>
+<style>
+@page{size:A4;margin:16mm 14mm}
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;color:#1f2937;font-size:11pt;line-height:1.45}
+h1{font-size:26pt;margin:0 0 6px;color:#0f172a}
+h2{font-size:16pt;margin:0 0 8px;color:#0f172a;border-bottom:3px solid #f97316;padding-bottom:4px}
+h3{font-size:12pt;margin:14px 0 4px;color:#9a3412}
+.page{page-break-after:always}
+.cover{text-align:center;padding-top:70mm}
+.badge{display:inline-block;background:#f97316;color:#fff;border-radius:20px;padding:3px 12px;font-size:10pt}
+ol,ul{margin:4px 0 8px 20px;padding:0}
+li{margin:2px 0}
+code,.mono{font-family:Consolas,monospace;background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:10pt}
+.note{background:#fff7ed;border-left:4px solid #f97316;padding:8px 10px;margin:8px 0;border-radius:4px}
+.warn{background:#fef2f2;border-left:4px solid #dc2626;padding:8px 10px;margin:8px 0;border-radius:4px}
+.ok{background:#f0fdf4;border-left:4px solid #16a34a;padding:8px 10px;margin:8px 0;border-radius:4px}
+table{border-collapse:collapse;width:100%;margin:6px 0;font-size:10pt}
+th,td{border:1px solid #d1d5db;padding:4px 7px;text-align:left;vertical-align:top}
+th{background:#f3f4f6}
+.win{border:1px solid #9ca3af;border-radius:8px;overflow:hidden;margin:8px 0 4px;box-shadow:0 2px 6px #0002;background:#fff}
+.bar{background:#1f2937;color:#fff;padding:4px 10px;font-size:9pt;display:flex;justify-content:space-between}
+.body{padding:12px;font-size:9.5pt}
+.cap{font-size:9pt;color:#6b7280;text-align:center;margin-bottom:8px;font-style:italic}
+.field{border:1px solid #9ca3af;border-radius:5px;padding:4px 8px;margin:3px 0 8px;background:#fff;color:#6b7280}
+.lbl{font-weight:600;font-size:9pt}
+.btn{display:inline-block;background:#f97316;color:#fff;border-radius:5px;padding:5px 12px;font-weight:600}
+.btn.g{background:#e5e7eb;color:#111}
+.tabs span{display:inline-block;border:1px solid #9ca3af;padding:3px 10px;border-radius:5px;margin-right:4px;font-size:9pt}
+.tabs span.on{background:#f97316;color:#fff;border-color:#f97316}
+.red{outline:3px solid #dc2626;outline-offset:2px}
+.layout{display:flex}
+.side{width:30%;background:#111827;color:#e5e7eb;padding:10px;font-size:9pt}
+.side div{padding:3px 0}
+.main{flex:1;padding:10px}
+.cards{display:flex;gap:6px}
+.card{flex:1;border:1px solid #d1d5db;border-radius:6px;padding:6px;text-align:center}
+.card b{display:block;font-size:14pt}
+.diag{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0}
+.box{border:2px solid #0f172a;border-radius:8px;padding:10px;text-align:center;min-width:150px;background:#f8fafc}
+.arrow{font-size:9pt;text-align:center;color:#9a3412;font-weight:600}
+</style></head><body>
+
+<div class="page cover">
+<span class="badge">v0.1.0-beta.3</span>
+<h1 style="margin-top:14px">GymFlow</h1>
+<p style="font-size:16pt;margin:0">Walkthrough pós-instalação</p>
+<p>Configurar e começar a usar a Recepção e a Gestão</p>
+<p style="margin-top:50mm;font-size:10pt;color:#6b7280">As imagens deste guia são ilustrações esquemáticas dos ecrãs. Os nomes de botões e campos correspondem aos da aplicação; o aspeto exato pode variar ligeiramente.</p>
+</div>
+
+<div class="page">
+<h2>1. Visão geral</h2>
+<p>O GymFlow tem duas aplicações:</p>
+<table><tr><th>Aplicação</th><th>Onde instalar</th><th>Para que serve</th></tr>
+<tr><td><b>GymFlow Reception</b></td><td>No computador <b>servidor</b> do ginásio (balcão)</td><td>Contém a base de dados PostgreSQL e a API local. Atendimento: membros, check-in, pagamentos, produtos.</td></tr>
+<tr><td><b>GymFlow Management</b></td><td>Noutro computador (escritório, gerente)</td><td>Não guarda dados. Liga-se pela rede local (LAN) à API da Recepção.</td></tr></table>
+<div class="diag">
+<div class="box">PC Gestão<br><small>GymFlow Management</small></div>
+<div class="arrow">HTTP pela LAN<br>⟵⟶<br><span class="mono">http://IP-DO-SERVIDOR:PORTA/api</span></div>
+<div class="box">PC Recepção (servidor)<br><small>Reception + API + PostgreSQL</small></div>
+</div>
+<div class="note"><b>Regra de ouro:</b> a Recepção tem de estar ligada para a Gestão funcionar. Os dois computadores têm de estar na mesma rede.</div>
+<h3>Ordem recomendada</h3>
+<ol><li>Instalar a Recepção no servidor (já feito).</li><li>Entrar como Super Admin.</li><li>Criar contas da equipa.</li><li>Configurar planos e produtos.</li><li>Instalar e ativar a Gestão noutro PC.</li><li>Usar o dia a dia.</li></ol>
+</div>
+
+<div class="page">
+<h2>2. Primeiro login (Super Admin)</h2>
+<div class="win"><div class="bar"><span>GymFlow Reception</span><span>— □ ✕</span></div><div class="body">
+<b style="font-size:13pt">Iniciar sessão</b>
+<div class="tabs" style="margin:8px 0"><span>Receptionist PIN</span><span class="on red">Other staff (email/password)</span></div>
+<div class="lbl">Utilizador ou email</div><div class="field">o utilizador definido na instalação</div>
+<div class="lbl">Palavra-passe</div><div class="field">•••••••••••••• (12 ou mais caracteres)</div>
+<span class="btn">Entrar</span></div></div>
+<div class="cap">Figura 1 – Escolha “Other staff (email/password)”.</div>
+<ol>
+<li>Abra <b>GymFlow Reception</b> pelo atalho do ambiente de trabalho.</li>
+<li>Selecione o separador <b>Other staff (email/password)</b>.</li>
+<li>Escreva o <b>utilizador</b> (o instalador converte-o para minúsculas) ou o <b>email</b>, e a palavra-passe completa.</li>
+<li>O Super Admin é levado para <b>Ginásios e contas</b> (<span class="mono">/management</span>).</li></ol>
+<div class="warn"><b>“Credenciais inválidas”?</b><br>
+• Na versão beta.2 e anteriores o ecrã abria em <b>Receptionist PIN</b>, que só aceita 4 caracteres: corta a palavra-passe. Mude para <b>Other staff</b> ou instale a beta.3.<br>
+• Escreva utilizador/email em minúsculas e sem espaços no fim; atenção ao teclado (Caps Lock, layout).<br>
+• Se a instalação anterior falhou e foi repetida, a conta válida é a da <b>última instalação concluída</b>.<br>
+• Super Admin <u>não</u> entra por PIN.</div>
+</div>
+
+<div class="page">
+<h2>3. Criar contas da equipa</h2>
+<div class="win"><div class="bar"><span>Ginásios e contas</span><span>— □ ✕</span></div><div class="body">
+<div class="lbl">Ginásio selecionado</div><div class="field">O meu ginásio ▾</div>
+<b>Contas da equipa</b>
+<div style="display:flex;gap:8px"><div style="flex:1"><div class="lbl">Utilizador</div><div class="field">maria</div></div><div style="flex:1"><div class="lbl">Email</div><div class="field">maria@exemplo.com</div></div></div>
+<div style="display:flex;gap:8px"><div style="flex:1"><div class="lbl">Cargo</div><div class="field">RECEPTIONIST ▾</div></div><div style="flex:1"><div class="lbl">PIN (4 dígitos)</div><div class="field">••••</div></div></div>
+<span class="btn">Criar conta</span></div></div>
+<div class="cap">Figura 2 – Criação de uma conta de recepcionista.</div>
+<table><tr><th>Cargo</th><th>Credencial</th><th>Pode fazer</th></tr>
+<tr><td>ADMIN</td><td>Senha ≥ 12 caracteres</td><td>Operação, contas do ginásio, importação</td></tr>
+<tr><td>MANAGER</td><td>Senha ≥ 12 caracteres</td><td>Relatórios, planos, finanças</td></tr>
+<tr><td>RECEPTIONIST</td><td>PIN de 4 dígitos</td><td>Membros, check-in, pagamentos, vendas</td></tr>
+<tr><td>TRAINER</td><td>Senha ≥ 12 caracteres</td><td>Dashboard e membros</td></tr></table>
+<ol><li>Para o dia a dia <b>não use o Super Admin</b>: crie um ADMIN próprio.</li>
+<li>Entregue a credencial em privado e peça a cada pessoa que a altere quando solicitado.</li>
+<li>Um recepcionista entra com <b>Receptionist PIN</b> (utilizador + 4 dígitos); bloqueia após 3 tentativas falhadas.</li></ol>
+</div>
+
+<div class="page">
+<h2>4. Configurar planos e produtos</h2>
+<h3>4.1 Planos de mensalidade (Settings)</h3>
+<div class="win"><div class="bar"><span>Membership plans</span><span>— □ ✕</span></div><div class="body">
+<b>Create a plan</b>
+<div style="display:flex;gap:8px"><div style="flex:2"><div class="lbl">Plan name</div><div class="field">Mensal</div></div><div style="flex:1"><div class="lbl">Meses</div><div class="field">1</div></div><div style="flex:1"><div class="lbl">Preço (MZN)</div><div class="field">1500</div></div></div>
+<span class="btn">Create plan</span></div></div>
+<div class="cap">Figura 3 – Criar um plano (entre como ADMIN ou MANAGER).</div>
+<ol><li>Abra <b>Settings</b>.</li><li>Preencha nome, duração e preço.</li><li>Clique <b>Create plan</b>.</li>
+<li>Use <b>Edit</b> para corrigir e <b>Deactivate</b> para deixar de vender. O histórico mantém-se.</li></ol>
+<h3>4.2 Produtos (Products)</h3>
+<ol><li><b>Products → Adicionar produto</b>: nome, SKU, preço, stock.</li><li>Na venda no balcão, use <b>Caixa → Adicionar</b>, escolha <b>Pagar agora</b> ou <b>Lançar na conta do membro</b>.</li></ol>
+</div>
+
+<div class="page">
+<h2>5. Utilização diária</h2>
+<div class="win"><div class="layout"><div class="side"><b>GymFlow</b><div>▸ Dashboard</div><div>▸ Members</div><div>▸ Check-In</div><div>▸ Payments</div><div>▸ Products</div><div>▸ Settings</div></div>
+<div class="main"><b>Dashboard</b><div class="cards" style="margin-top:6px"><div class="card"><b>128</b>Membros</div><div class="card"><b>17</b>Presentes</div><div class="card"><b>9</b>A expirar</div><div class="card"><b>4 500</b>Receita hoje</div></div></div></div></div>
+<div class="cap">Figura 4 – Menu lateral e dashboard.</div>
+<table><tr><th>Menu</th><th>Passos</th></tr>
+<tr><td><b>Members</b></td><td>Register a member → nome completo (obrigatório), género → <b>Register member</b>. Anote o <b>código do membro</b>. Pesquise por nome, telefone, email ou código.</td></tr>
+<tr><td><b>Payments</b></td><td>Vender uma mensalidade → escolher membro e plano → método (dinheiro, POS, M-Pesa, e-Mola, transferência) → <b>Registar pagamento</b> (uma só vez) → imprimir/partilhar o recibo.</td></tr>
+<tr><td><b>Check-In</b></td><td>Escreva o código do membro → <b>Check in</b>. Só entra com mensalidade ativa (tolerância de 5 dias). No fim: <b>Check out</b>.</td></tr>
+<tr><td><b>Products</b></td><td>Caixa: adicionar produtos, membro opcional, pagar agora ou lançar na conta (só com mensalidade ativa).</td></tr>
+<tr><td><b>Dashboard</b></td><td>Resumo do dia: presentes, expirações, receita.</td></tr></table>
+<div class="note">Se um check-in ou pagamento falhar por rede, <b>verifique o histórico antes de repetir</b> para evitar duplicados.</div>
+</div>
+
+<div class="page">
+<h2>6. Ligar a Gestão à Recepção (API)</h2>
+<div class="ok"><b>Endereço da API de ligação:</b><br><span class="mono" style="font-size:12pt">http://IP-DO-SERVIDOR:PORTA/api</span><br>Exemplo: <span class="mono">http://192.168.1.10:3000/api</span></div>
+<h3>6.1 No computador servidor (Recepção)</h3>
+<ol><li><b>IP:</b> abra o PowerShell e execute <code>ipconfig</code>; use o “Endereço IPv4” (ex.: 192.168.1.10). Reserve-o no router.</li>
+<li><b>Porta:</b> abra o ficheiro <code>C:\ProgramData\GymFlow\api-port.txt</code>. Normalmente é <b>3000</b>; se estava ocupada, será 31000–31099.</li>
+<li><b>Teste local:</b> no navegador, abra <code>http://127.0.0.1:PORTA/health/ready</code>. Deve responder OK.</li>
+<li>A rede Windows deve ser <b>Privada</b>. O instalador criou a regra de firewall para a porta; não faça redirecionamento de portas no router.</li></ol>
+<h3>6.2 No computador da Gestão</h3>
+<div class="win"><div class="bar"><span>GymFlow Management – Ativação</span><span>— □ ✕</span></div><div class="body">
+<div class="lbl">Identificador desta instalação</div><div class="field mono">xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx &nbsp; (copiar)</div>
+<div class="lbl">Endereço do servidor GymFlow</div><div class="field red">http://192.168.1.10:3000/api</div>
+<span class="btn g">Guardar endereço e verificar</span>
+<div class="lbl" style="margin-top:8px">Código de ativação</div><div class="field">colar o código</div>
+<span class="btn">Ativar instalação</span></div></div>
+<div class="cap">Figura 5 – Ecrã de ativação da Gestão.</div>
+<ol><li>Instale <b>GymFlow Management Setup</b> e abra a aplicação.</li>
+<li><b>Copie o identificador</b> apresentado.</li>
+<li>No servidor, em Recepção como Super Admin: <b>Ginásios e contas → Ativar uma instalação</b>, escolha o ginásio, cole o identificador e clique <b>Gerar código de ativação</b>. O código aparece <u>uma vez</u> e expira em 15 minutos.</li>
+<li>Na Gestão, escreva o endereço da API, clique <b>Guardar endereço e verificar</b>, cole o código e clique <b>Ativar instalação</b>.</li>
+<li>Entre com uma conta individual (ADMIN/MANAGER). A Gestão não usa PIN.</li></ol>
+<div class="warn">Nunca use <code>localhost</code> ou <code>127.0.0.1</code> na Gestão: apontaria para o próprio PC. Use <code>http://</code> só em rede privada.</div>
+</div>
+
+<div class="page">
+<h2>7. Problemas comuns</h2>
+<table><tr><th>Sintoma</th><th>O que fazer</th></tr>
+<tr><td>Credenciais inválidas</td><td>Use “Other staff (email/password)”, utilizador em minúsculas, palavra-passe completa. Não use PIN para o Super Admin.</td></tr>
+<tr><td>Gestão não encontra a API</td><td>Confirme que a Recepção está ligada; teste <code>http://IP:PORTA/health/ready</code> num navegador da Gestão; mesma rede; rede Privada; porta correta em <code>api-port.txt</code>.</td></tr>
+<tr><td>IP mudou</td><td>Reserve o IP no router e atualize o endereço na Gestão.</td></tr>
+<tr><td>Depois de reiniciar o PC</td><td>A API arranca sozinha (tarefa GymFlow API). Aguarde cerca de 1 minuto.</td></tr>
+<tr><td>Falha na instalação</td><td>Consulte <code>C:\ProgramData\GymFlow\logs\installer.log</code>. Não apague a pasta <code>C:\ProgramData\GymFlow</code> com dados reais.</td></tr>
+<tr><td>Aviso SmartScreen</td><td>Instalador sem assinatura: “Mais informações” → “Executar mesmo assim”.</td></tr></table>
+<h3>Boas práticas</h3>
+<ul><li>Guarde a palavra-passe do Super Admin num gestor de palavras-passe.</li><li>Faça cópias de segurança regulares da base de dados.</li><li>Termine a sessão ao sair do balcão.</li></ul>
+</div>
+</body></html>

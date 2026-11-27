@@ -1,6 +1,6 @@
 # Manual do Utilizador GymFlow
 
-**Versão documentada:** 0.1.0-beta.1  
+**Versão documentada:** 0.1.0-beta.3  
 **Data:** 26 de novembro de 2026  
 **Aplicações:** GymFlow Recepção e GymFlow Gestão
 

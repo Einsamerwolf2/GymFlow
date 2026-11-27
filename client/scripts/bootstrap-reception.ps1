@@ -369,14 +369,24 @@ try {
       throw 'Já existe um serviço PostgreSQL do GymFlow sem configuração completa. Nenhuma base de dados existente foi alterada; contacte o suporte.'
     }
     Move-IncompletePostgresData
+    # Without the protected .env there is no usable configuration or database: these are remnants of a failed attempt.
     if (Get-ScheduledTask -TaskName 'GymFlow API' -ErrorAction SilentlyContinue) {
-      throw 'Já existe uma tarefa GymFlow API sem configuração completa. Contacte o suporte antes de continuar.'
+      Stop-ScheduledTask -TaskName 'GymFlow API' -ErrorAction SilentlyContinue
+      Unregister-ScheduledTask -TaskName 'GymFlow API' -Confirm:$false -ErrorAction SilentlyContinue
+      Write-InstallLog 'Removed a leftover GymFlow API task from a failed attempt.'
     }
+    Get-NetFirewallRule -DisplayName 'GymFlow API (Private LAN)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
     $previousFiles = @($apiPortPath, $migrationEnvPath, $initialInstallationPath, $setupCompletePath, (Join-Path $dataRoot 'start-api.ps1'), (Join-Path $dataRoot 'initdb-password.tmp'), (Join-Path $dataRoot 'bootstrap-database.tmp.sql'))
-    if (($previousFiles | Where-Object { Test-Path -LiteralPath $_ }) -or (Get-NetFirewallRule -DisplayName 'GymFlow API (Private LAN)' -ErrorAction SilentlyContinue)) {
-      throw 'Existe uma configuração anterior da API GymFlow. Preserve os ficheiros e contacte o suporte.'
+    foreach ($leftover in ($previousFiles | Where-Object { Test-Path -LiteralPath $_ })) {
+      & takeown.exe /F $leftover | Out-Null
+      & icacls.exe $leftover /grant:r '*S-1-5-32-544:F' | Out-Null
+      Remove-Item -LiteralPath $leftover -Force -ErrorAction SilentlyContinue
+      if (Test-Path -LiteralPath $leftover) { throw 'Não foi possível remover ficheiros de uma tentativa de instalação anterior. Contacte o suporte.' }
+      Write-InstallLog "Removed leftover file from a failed attempt: $(Split-Path -Leaf $leftover)."
     }
-    $postgresPort = Find-AvailablePort (55432..55531)
+    if (Get-ScheduledTask -TaskName 'GymFlow API' -ErrorAction SilentlyContinue) {
+      throw 'Não foi possível remover a tarefa GymFlow API de uma tentativa anterior. Contacte o suporte.'
+    }    $postgresPort = Find-AvailablePort (55432..55531)
     $apiPort = Find-AvailablePort (@(3000) + @(31000..31099))
     Write-InstallLog "Selected isolated PostgreSQL port $postgresPort and API port $apiPort."
     $freshInstall = $true
@@ -609,7 +619,7 @@ exit `$process.ExitCode
   $action = New-ScheduledTaskAction -Execute $powershellExe -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$apiRunner`""
   $trigger = New-ScheduledTaskTrigger -AtStartup
   $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
-  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
   Register-ScheduledTask -TaskName 'GymFlow API' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
   $registeredApiTask = $true
 
@@ -709,6 +719,10 @@ catch {
       $reportLines += @(Get-Content -LiteralPath $logPath -Tail 60 | ForEach-Object {
         Protect-LogMessage ([string]$_)
       })
+      if (Test-Path -LiteralPath $supportReport) {
+        & takeown.exe /F $supportReport | Out-Null
+        & icacls.exe $supportReport /grant:r '*S-1-5-32-544:F' | Out-Null
+      }
       Remove-Item -LiteralPath $supportReport -Force -ErrorAction SilentlyContinue
       [IO.File]::WriteAllLines($supportReport, $reportLines, [Text.UTF8Encoding]::new($true))
       & icacls.exe $supportReport /inheritance:r /grant:r '*S-1-5-18:R' '*S-1-5-32-544:R' '*S-1-5-32-545:R' | Out-Null

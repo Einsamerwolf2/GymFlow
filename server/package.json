@@ -7,7 +7,7 @@
   "scripts": {
     "build": "rimraf dist && tsc",
     "start": "node dist/bootstrap.js",
-    "test": "npm run build && node --test dist/auth/credentials.test.js dist/auth/permissions.test.js dist/reception/domain.test.js dist/reception/idempotency.test.js dist/reception/receipt.test.js dist/reception/product-sales.test.js dist/reception/promotion-rules.test.js dist/support/domain.test.js dist/migration/membership-import.test.js dist/installation/domain.test.js dist/logger.test.js dist/backup.test.js",
+    "test": "npm run build && node --test dist/auth/credentials.test.js dist/auth/permissions.test.js dist/reception/domain.test.js dist/reception/idempotency.test.js dist/reception/receipt.test.js dist/reception/product-sales.test.js dist/reception/promotion-rules.test.js dist/support/domain.test.js dist/migration/membership-import.test.js dist/installation/domain.test.js dist/installation/signed-code.test.js plutokeys/engine.test.mjs dist/logger.test.js dist/backup.test.js",
     "dev": "npm run build && npm run start",
     "dev:w": "nodemon -e ts --ignore dist/ --exec \"npm run build && npm start\"",
     "prisma:generate": "dotenv -e ../.env -e ../.migration.env -- prisma generate",
