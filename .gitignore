@@ -1,0 +1,13 @@
+**/node_modules/
+**/dist/
+client/release/
+client/.desktop-build/
+**/logs/
+.env
+**/.env
+**/.env.*
+.migration.env
+**/.migration.env
+!.env.example
+!**/.env.example
+/generated/prisma

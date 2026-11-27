@@ -1,0 +1,38 @@
+appId: mz.gymflow.reception
+productName: GymFlow Reception
+directories:
+  output: release/reception
+files:
+  - desktop/**
+  - package.json
+extraResources:
+  - from: client-static
+    to: client
+  - from: server-runtime
+    to: server
+  - from: server-runtime/node_modules
+    to: server/node_modules
+  - from: postgres-runtime
+    to: postgres
+  - from: bootstrap
+    to: setup
+win:
+  icon: desktop/gymflow.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  include: build/reception-installer.nsh
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+protocols:
+  - name: GymFlow
+    schemes:
+      - gymflow
+electronVersion: 45.4.1
+asar: true

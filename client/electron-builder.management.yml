@@ -1,0 +1,29 @@
+appId: mz.gymflow.management
+productName: GymFlow Management
+directories:
+  output: release/management
+files:
+  - desktop/**
+  - package.json
+extraResources:
+  - from: client-static
+    to: client
+win:
+  icon: desktop/gymflow.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+protocols:
+  - name: GymFlow
+    schemes:
+      - gymflow
+electronVersion: 45.4.1
+asar: true

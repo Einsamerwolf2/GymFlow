@@ -1,0 +1,54 @@
+{
+  "name": "gymflow-api",
+  "version": "1.0.0",
+  "description": "GymFlow gym management API",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "build": "rimraf dist && tsc",
+    "start": "node dist/bootstrap.js",
+    "test": "npm run build && node --test dist/auth/credentials.test.js dist/auth/permissions.test.js dist/reception/domain.test.js dist/reception/idempotency.test.js dist/reception/receipt.test.js dist/reception/product-sales.test.js dist/reception/promotion-rules.test.js dist/support/domain.test.js dist/migration/membership-import.test.js dist/installation/domain.test.js dist/logger.test.js dist/backup.test.js",
+    "dev": "npm run build && npm run start",
+    "dev:w": "nodemon -e ts --ignore dist/ --exec \"npm run build && npm start\"",
+    "prisma:generate": "dotenv -e ../.env -e ../.migration.env -- prisma generate",
+    "prisma:migrate": "dotenv -e ../.env -e ../.migration.env -- prisma migrate dev",
+    "prisma:deploy": "dotenv -e ../.env -e ../.migration.env -- prisma migrate deploy",
+    "prisma:reset": "dotenv -e ../.env -e ../.migration.env -- prisma migrate reset",
+    "db:provision-app-role": "node scripts/provision-app-role.mjs",
+    "seed": "npm run build && dotenv -e ../.env -e ../.migration.env -- node dist/seed.js",
+    "recover:super-admin": "npm run build && dotenv -e ../.env -e ../.migration.env -- node dist/recover-super-admin.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.1.0",
+    "ipaddr.js": "^2.5.0",
+    "jose": "^6.2.18",
+    "nodemailer": "^10.6.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/dotenv": "^6.1.1",
+    "@types/express": "^5.0.3",
+    "@types/helmet": "^0.0.48",
+    "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
+    "dotenv-cli": "^7.4.2",
+    "nodemon": "^3.1.0",
+    "prisma": "6.19.3",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
+    }
+  }
+}
